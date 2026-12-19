@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Blood Bridge</title>
+<meta name="color-scheme" content="light dark">
+<script>(function(){try{var t=localStorage.getItem('bloodbridge-showcase-v2-theme');if(t==='light'||t==='dark'||t==='rose'){document.documentElement.dataset.theme=t;document.querySelector('meta[name="color-scheme"]').content=t==='dark'?'dark':'light';}}catch(e){}})();</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+Telugu:wght@400;600;700&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -21,8 +23,12 @@
   --f-body:"Public Sans","Noto Sans Telugu","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Oriya","Noto Nastaliq Urdu",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
   --r:14px;
+  color-scheme:light dark;
+  accent-color:var(--accent);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+::selection{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--ink)}
+:root[data-theme="light"]{color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme]){
   --bg:#0D0909; --surface:#161112; --hair-in:rgba(255,255,255,.12); --sunk:#110C0D; --ink:#F6EFEF; --muted:#A8999B; --line:#2A2022; --line-strong:#3A2D30;
   --accent:#F87171; --accent-2:#EF4444; --accent-fg:#F87171; --accent-ink:#1C0707; --accent-soft:#2A1315; --rose:#FB7185; --blush:#FDA4AF;
   --warn:#F5A524; --warn-soft:#3A2A10; --ok:#3CC6B2; --ok-soft:#12302C; --info:#8AB4FF; --info-soft:#18233D;
@@ -38,6 +44,14 @@
   --glow-1:rgba(251,113,133,.16); --glow-2:rgba(239,68,68,.12); --glow-3:rgba(251,146,60,.05);
   --shadow-1:0 1px 2px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.25);
   --shadow-2:0 1px 2px rgba(0,0,0,.5),0 12px 32px rgba(0,0,0,.45),0 24px 48px -24px rgba(248,113,113,.22); color-scheme:dark}
+:root[data-theme="rose"]{
+  --bg:#F9EBEE; --surface:#FFF6F7; --hair-in:rgba(255,246,247,.9); --sunk:#F2DCE0; --ink:#2C0A12; --muted:#6F3E49; --line:#E6C4CC; --line-strong:#B87B87;
+  --accent:#9F1239; --accent-2:#881337; --accent-fg:#9F1239; --accent-ink:#FFF6F7; --accent-soft:#FADCE3; --rose:#E11D48; --blush:#FB7185;
+  --warn:#8F4204; --warn-soft:#FCE7C8; --ok:#0D5E57; --ok-soft:#D3EEE9; --info:#1E3A8A; --info-soft:#DAE4FC;
+  --glass:rgba(255,246,247,.76); --glass-strong:rgba(255,246,247,.90); --dot:rgba(159,18,57,.14);
+  --glow-1:rgba(225,29,72,.20); --glow-2:rgba(159,18,57,.14); --glow-3:rgba(251,146,60,.10);
+  --shadow-1:0 0 0 1px rgba(44,10,18,.03),0 1px 2px rgba(44,10,18,.06),0 3px 8px -2px rgba(44,10,18,.06);
+  --shadow-2:0 1px 2px rgba(44,10,18,.06),0 8px 24px rgba(44,10,18,.09),0 24px 48px -24px rgba(159,18,57,.22); color-scheme:light}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -257,7 +271,7 @@ table.matrix td:first-child,table.matrix th:first-child{text-align:left}
 
 /* ===== visual refresh: buttons, panels ===== */
 .btn{border-radius:10px;transition:transform .15s ease,box-shadow .2s ease,background .15s,filter .15s}
-.btn-primary{background:linear-gradient(180deg,var(--accent),var(--accent-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.12),0 6px 16px -6px rgba(220,38,38,.55)}
+.btn-primary{background:linear-gradient(180deg,var(--accent),var(--accent-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.12),0 6px 16px -6px color-mix(in srgb,var(--accent) 55%,transparent)}
 .btn-primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .btn-ghost{box-shadow:var(--shadow-1)}
 .btn-ghost:hover{border-color:var(--line-strong)}
@@ -418,7 +432,7 @@ nav.tabs a:first-child{margin-left:auto} nav.tabs a:last-child{margin-right:auto
 .emg-t{font-size:.95rem;line-height:1.4}
 .emg-t b{color:var(--ink)}
 .callpills{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
-.callpill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border-radius:999px;text-decoration:none;font-weight:600;font-size:.9rem;color:var(--accent-ink);background:linear-gradient(180deg,var(--accent),var(--accent-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 16px -8px rgba(220,38,38,.6);transition:transform .15s,filter .15s}
+.callpill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border-radius:999px;text-decoration:none;font-weight:600;font-size:.9rem;color:var(--accent-ink);background:linear-gradient(180deg,var(--accent),var(--accent-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 16px -8px color-mix(in srgb,var(--accent) 60%,transparent);transition:transform .15s,filter .15s}
 .callpill:hover{transform:translateY(-1px);filter:brightness(1.06)}
 .callpill .ph{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2)}
 .callpill b{font:700 1.05rem var(--f-mono);letter-spacing:.02em}
@@ -432,7 +446,7 @@ nav.tabs a:first-child{margin-left:auto} nav.tabs a:last-child{margin-right:auto
 /* live card */
 .live{padding:20px;gap:16px;border-radius:20px;box-shadow:var(--shadow-2),inset 0 1px 0 var(--hair-in)}
 :root[data-theme="dark"] .live{border:1px solid rgba(255,255,255,.12)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .live{border:1px solid rgba(255,255,255,.12)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme]) .live{border:1px solid rgba(255,255,255,.12)}}
 .avail{padding:14px;border-radius:14px;background:var(--sunk);border:1px solid var(--line);gap:12px}
 .bars{gap:8px;height:64px}
 .bars div{gap:6px}
@@ -621,6 +635,21 @@ h3 .tl{font-size:.78em}
 .mode-bi .eyebrow .tl,.mode-bi .k .tl,.mode-bi .tag .tl{font-size:.95em}
 
 /* new features */
+.theme-wrap{position:relative;display:inline-flex}
+.theme-btn{display:inline-grid;place-items:center;line-height:1}
+.theme-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:45;width:min(270px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-2);padding:6px;display:grid;gap:2px}
+.theme-menu .tm-h{font-size:.74rem;font-weight:700;color:var(--muted);padding:6px 10px 4px;text-transform:uppercase;letter-spacing:.06em}
+.theme-menu button{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;text-align:left;background:none;border:0;border-radius:10px;padding:9px 12px 9px 34px;cursor:pointer;color:var(--ink);position:relative;min-height:44px}
+.theme-menu button:hover{background:var(--sunk)}
+.theme-menu button[aria-checked=true]{background:var(--accent-soft)}
+.theme-menu button b{font-size:.92rem;display:block}
+.theme-menu button small{font-size:.76rem;color:var(--muted);line-height:1.35;display:block}
+.theme-menu button::before{content:"";position:absolute;left:11px;top:50%;transform:translateY(-50%);width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong)}
+.theme-menu button[aria-checked=true]::before{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 3.5px,transparent 4px)}
+.tm-sw{display:inline-flex;align-items:center;border:1px solid var(--line-strong);border-radius:999px;padding:2px;gap:2px;background:var(--sw1)}
+.tm-sw i{display:block;width:11px;height:11px;border-radius:50%}
+.tm-sw .s1{background:var(--sw2);border:1px solid rgba(127,127,127,.25)}
+.tm-sw .s2{background:var(--sw3)}
 .lang-btn{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;height:36px;padding:0 10px;cursor:pointer;font:700 .85rem var(--f-body)}
 .lang-btn:hover{background:var(--sunk)}
 .pinbox{display:grid;gap:6px;padding:10px 12px;border-radius:8px;background:var(--ok-soft)}
@@ -861,10 +890,12 @@ footer{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
 .gate.leave{opacity:0;transform:scale(1.12);pointer-events:none}
 .gate.quick{transition-duration:.25s}
 :root[data-theme="dark"] .gate{background:radial-gradient(120% 90% at 50% 38%,#3B0D15 0%,#1B060A 55%,#0A0204 100%);color:#F8D7DC}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gate{background:radial-gradient(120% 90% at 50% 38%,#3B0D15 0%,#1B060A 55%,#0A0204 100%);color:#F8D7DC}}
+:root[data-theme="rose"] .gate{background:radial-gradient(120% 90% at 50% 38%,#FFF5F7 0%,#F9D6DE 48%,#EEB8C4 100%);color:#3D0712}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .gate{background:radial-gradient(120% 90% at 50% 38%,#3B0D15 0%,#1B060A 55%,#0A0204 100%);color:#F8D7DC}}
 .g-parts{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .g-skip{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;z-index:2;background:rgba(255,255,255,.55);color:inherit;border:1px solid rgba(160,20,40,.25);border-radius:999px;padding:8px 16px;font:600 .88rem var(--f-body);cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 :root[data-theme="dark"] .g-skip{background:rgba(255,255,255,.08)}
+:root[data-theme="rose"] .g-skip{background:rgba(255,246,247,.65);border-color:rgba(159,18,57,.28)}
 .g-stage{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 16px;perspective:1200px;width:100%}
 .g-tilt{display:flex;flex-direction:column;align-items:center;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out;animation:gIn 1.2s cubic-bezier(.2,.8,.2,1) both}
 @keyframes gIn{0%{opacity:0;transform:translateY(40px) rotateX(24deg) scale(.86)}100%{opacity:1;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}}
@@ -891,12 +922,13 @@ footer{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
 .g-word .w1{color:#4A0404;text-shadow:0 1px 0 #6b0a0a,0 2px 0 #320202,0 3px 0 #2a0202,0 4px 0 #220101,0 5px 0 #1a0101,0 14px 22px rgba(74,4,4,.38);-webkit-text-stroke:.6px rgba(255,255,255,.18)}
 .g-word .w2{color:#D90429;text-shadow:0 1px 0 #f0475f,0 2px 0 #a8031f,0 3px 0 #94031b,0 4px 0 #800217,0 5px 0 #6c0213,0 14px 22px rgba(217,4,41,.35);-webkit-text-stroke:.6px rgba(255,255,255,.25)}
 :root[data-theme="dark"] .g-word .w1{-webkit-text-stroke:1.2px #f2b4bd}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g-word .w1{-webkit-text-stroke:1.2px #f2b4bd}}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .g-word .w1{-webkit-text-stroke:1.2px #f2b4bd}}
 .g-swoosh{width:min(84vw,520px);height:auto;margin-top:6px;transform:translateZ(14px) scaleX(0);transform-origin:left;animation:gSw .7s 1s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes gSw{to{transform:translateZ(14px) scaleX(1)}}
 .g-tag{display:flex;align-items:center;gap:14px;margin-top:8px;font:600 clamp(1rem,3.4vw,1.4rem) var(--f-body);letter-spacing:.04em;color:#5A0B10;opacity:0;animation:gFade .6s 1.3s forwards;transform:translateZ(10px)}
 :root[data-theme="dark"] .g-tag{color:#F6C8CF}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g-tag{color:#F6C8CF}}
+:root[data-theme="rose"] .g-tag{color:#4A0716}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .g-tag{color:#F6C8CF}}
 .g-tag i{display:block;width:clamp(28px,8vw,70px);height:2px;background:#D90429;border-radius:2px}
 .g-floor{width:min(70vw,420px);height:26px;margin-top:4px;border-radius:50%;background:radial-gradient(closest-side,rgba(110,8,22,.28),transparent);animation:gFloor 1.15s ease-in-out infinite}
 @keyframes gFloor{0%,100%{transform:scaleX(1);opacity:.9}12%{transform:scaleX(.95);opacity:1}}
@@ -922,7 +954,10 @@ button.chip-live.need{border-color:var(--accent);color:var(--accent-fg)}
 [data-view="about"]{--ab-bg:#FAF7F5}
 .ab2{display:grid;gap:56px;background:var(--ab-bg);border-radius:24px;padding:clamp(18px,4vw,40px);margin-inline:calc(-1*clamp(0px,1vw,8px))}
 :root[data-theme="dark"] [data-view="about"]{--ab-bg:transparent}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) [data-view="about"]{--ab-bg:transparent}}
+:root[data-theme="rose"] [data-view="about"]{--ab-bg:#F3DCE1}
+:root[data-theme="rose"] .ab2-net{background:linear-gradient(150deg,#E11D48 0%,#9F1239 55%,#6B0F28 100%);box-shadow:0 26px 50px -26px rgba(107,15,40,.65)}
+:root[data-theme="rose"] .ab2-banner{background:linear-gradient(120deg,#6B0F28,#9F1239);box-shadow:0 20px 40px -26px rgba(107,15,40,.7)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) [data-view="about"]{--ab-bg:transparent}}
 .ab2 h1{font:800 clamp(2rem,4.6vw,3.2rem)/1.08 var(--f-display);letter-spacing:-.02em;margin:10px 0 14px}
 .ab2 .lead{color:var(--muted);font-size:1.04rem;max-width:58ch}
 .ab2-hero,.ab2-two{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(20px,4vw,44px);align-items:center}
@@ -1130,7 +1165,7 @@ body:not(.is-admin) #footReset,body:not(.is-admin) #resetBtn{display:none!import
 @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.55)}70%{box-shadow:0 0 0 7px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
 @media (max-width:640px){.live-net .ln-t{display:none}}
 @media (max-width:440px){.live-net{padding:4px 7px;gap:4px;font-size:.56rem;letter-spacing:.04em}.live-net i{width:6px;height:6px}}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .live-net{color:#4ade80}}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .live-net{color:#4ade80}}
 :root[data-theme="dark"] .live-net{color:#4ade80}
 @media (prefers-reduced-motion:reduce){.live-net i,.live-dot{animation:none}}
 .otp-ch label{flex-direction:row!important;flex-wrap:nowrap;white-space:nowrap;margin:0!important;font-size:.86rem;width:auto!important}
@@ -1285,7 +1320,14 @@ g.addEventListener('click',function(e){var b=e.target.closest('[data-gate]');if(
           <div class="lm-cols"><span>Full language</span><span>English + help below</span></div>
           <div class="lm-list"><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="hi"><b lang="hi">हिन्दी</b><small>Hindi</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:hi" aria-label="English with Hindi help below"><b>English + <span lang="hi">हिन्दी</span></b><small>Hindi help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="te"><b lang="te">తెలుగు</b><small>Telugu</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:te" aria-label="English with Telugu help below"><b>English + <span lang="te">తెలుగు</span></b><small>Telugu help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="ta"><b lang="ta">தமிழ்</b><small>Tamil</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:ta" aria-label="English with Tamil help below"><b>English + <span lang="ta">தமிழ்</span></b><small>Tamil help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="kn"><b lang="kn">ಕನ್ನಡ</b><small>Kannada</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:kn" aria-label="English with Kannada help below"><b>English + <span lang="kn">ಕನ್ನಡ</span></b><small>Kannada help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="ml"><b lang="ml">മലയാളം</b><small>Malayalam</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:ml" aria-label="English with Malayalam help below"><b>English + <span lang="ml">മലയാളം</span></b><small>Malayalam help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="mr"><b lang="mr">मराठी</b><small>Marathi</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:mr" aria-label="English with Marathi help below"><b>English + <span lang="mr">मराठी</span></b><small>Marathi help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="bn"><b lang="bn">বাংলা</b><small>Bengali</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:bn" aria-label="English with Bengali help below"><b>English + <span lang="bn">বাংলা</span></b><small>Bengali help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="gu"><b lang="gu">ગુજરાતી</b><small>Gujarati</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:gu" aria-label="English with Gujarati help below"><b>English + <span lang="gu">ગુજરાતી</span></b><small>Gujarati help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="pa"><b lang="pa">ਪੰਜਾਬੀ</b><small>Punjabi</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:pa" aria-label="English with Punjabi help below"><b>English + <span lang="pa">ਪੰਜਾਬੀ</span></b><small>Punjabi help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="or"><b lang="or">ଓଡ଼ିଆ</b><small>Odia</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:or" aria-label="English with Odia help below"><b>English + <span lang="or">ଓଡ଼ିଆ</span></b><small>Odia help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="ur"><b lang="ur">اردو</b><small>Urdu</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:ur" aria-label="English with Urdu help below"><b>English + <span lang="ur">اردو</span></b><small>Urdu help below</small></button></div><div class="lm-row"><button type="button" role="menuitemradio" aria-checked="false" data-act="pick-lang" data-lang="as"><b lang="as">অসমীয়া</b><small>Assamese</small></button><button type="button" role="menuitemradio" aria-checked="false" class="lm-bi" data-act="pick-lang" data-lang="bi:as" aria-label="English with Assamese help below"><b>English + <span lang="as">অসমীয়া</span></b><small>Assamese help below</small></button></div></div>
         </div></span>
-      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch light or dark theme">◐</button>
+      <span class="theme-wrap" data-notr><button class="theme-btn" id="themeBtn" type="button" data-act="theme-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu" aria-label="Choose theme" title="Choose theme">◐</button>
+        <div class="theme-menu" id="themeMenu" role="menu" hidden aria-label="Choose theme">
+          <div class="tm-h">Theme</div>
+          <button type="button" role="menuitemradio" aria-checked="true" data-act="pick-theme" data-theme-val="system"><span class="tm-sw" style="--sw1:#FAF9F8;--sw2:#0D0909;--sw3:#DC2626" aria-hidden="true"><i class="s1"></i><i class="s2"></i></span><span><b>Auto (System)</b><small>Follows device setting</small></span></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-act="pick-theme" data-theme-val="light"><span class="tm-sw" style="--sw1:#FAF9F8;--sw2:#FFFFFF;--sw3:#DC2626" aria-hidden="true"><i class="s1"></i><i class="s2"></i></span><span><b>Light</b><small>Crisp ivory &amp; crimson</small></span></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-act="pick-theme" data-theme-val="rose"><span class="tm-sw" style="--sw1:#F9EBEE;--sw2:#FADCE3;--sw3:#9F1239" aria-hidden="true"><i class="s1"></i><i class="s2"></i></span><span><b>Soft Rose</b><small>Blush rose &amp; deep ruby shades</small></span></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-act="pick-theme" data-theme-val="dark"><span class="tm-sw" style="--sw1:#0D0909;--sw2:#161112;--sw3:#F87171" aria-hidden="true"><i class="s1"></i><i class="s2"></i></span><span><b>Dark</b><small>Obsidian &amp; coral red</small></span></button>
+        </div></span>
     </div>
   </div>
 </header>
@@ -2530,7 +2572,7 @@ function guideDraw(){ const b=$('#guideBar'); if(!GUIDE_ON){ b.hidden=true; retu
    <div class="gb-acts">${acts}${st.end&&!st.next?'':`<button class="btn btn-ok" type="button" data-act="guide-next">${st.next?'<span aria-hidden="true">🩸 </span><span>I need blood</span>':'<span aria-hidden="true">✅ </span><span>Done, next</span>'}</button>`}<button class="btn btn-ghost" type="button" data-act="guide-say"><span aria-hidden="true">🔊 </span><span>Say again</span></button><button class="btn btn-ghost" type="button" data-act="guide-home"><span aria-hidden="true">🏠 </span><span>Start over</span></button></div>`;
   trTree(b); gSay(st.t); if(st.el){ const el=st.el(); if(el){ el.classList.add('guide-glow'); gLastTarget=el; el.scrollIntoView({behavior:'smooth',block:'center'}); } } }
 document.addEventListener('click',e=>{ const c=e.target.closest('[data-chip="Easy guide"]'); if(c){ e.preventDefault(); e.stopImmediatePropagation(); guideOpen(); } },true);
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&GUIDE_ON&&$('#langMenu').hidden&&$('#modal').hidden&&$('#chat').hidden) guideClose(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&GUIDE_ON&&$('#langMenu').hidden&&$('#themeMenu').hidden&&$('#modal').hidden&&$('#chat').hidden) guideClose(); });
 
 $('#chatFab').addEventListener('click',()=>toggleChat(true));
 $('#chatClose').addEventListener('click',()=>toggleChat(false));
@@ -3157,6 +3199,7 @@ document.addEventListener('focusout',()=>{ setTimeout(()=>{ const a=document.act
 
 /* ================= keyboard: Escape closes the top-most layer ================= */
 document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return;
+  if(!$('#themeMenu').hidden){ $('#themeMenu').hidden=true; $('#themeBtn').setAttribute('aria-expanded','false'); $('#themeBtn').focus(); e.preventDefault(); return; }
   if(!$('#langMenu').hidden){ $('#langMenu').hidden=true; $('#langBtn').setAttribute('aria-expanded','false'); $('#langBtn').focus(); e.preventDefault(); return; }
   if(!$('#modal').hidden){ closeModal(); e.preventDefault(); return; }
   if(!$('#notes').hidden){ $('#notes').hidden=true; const b=document.querySelector('[data-act=bell]'); if(b) b.focus(); e.preventDefault(); return; }
@@ -3917,6 +3960,7 @@ function demoBarRender(){ let el=document.getElementById('demoSwitch'); const ph
 document.addEventListener('click',e=>{
   if(e.target.id==='modal') closeModal();
   if(!e.target.closest('#langMenu')&&!e.target.closest('#langBtn')) { const lm=$('#langMenu'); if(lm&&!lm.hidden){ lm.hidden=true; $('#langBtn').setAttribute('aria-expanded','false'); } }
+  if(!e.target.closest('#themeMenu')&&!e.target.closest('#themeBtn')) { const tm=$('#themeMenu'); if(tm&&!tm.hidden){ tm.hidden=true; $('#themeBtn').setAttribute('aria-expanded','false'); } }
   const ch=e.target.closest('[data-hosp],[data-town],[data-slipremove]'); if(ch){ const px=ch.dataset.px||ch.dataset.slipremove; if(ch.dataset.slipremove) SLIPH[px]=null; if(ch.dataset.hosp){ $('#'+px+'-hospital').value=ch.dataset.hosp.replace(new RegExp(',\\s*'+$('#'+px+'-city').value+'$'),''); $('#'+px+'-haddr').value=ch.dataset.addr; toast('Hospital filled in.'); } else if(ch.dataset.town){ $('#'+px+'-city').value=ch.dataset.town; pinBox(px,$('#'+px+'-pin').value,ch.dataset.town,px!=='dr'); } else { SLIP[px]=null; $('#'+px+'-slip').value=''; showSlip(px); } return; }
   if(!e.target.closest('#notes')&&!e.target.closest('[data-act=bell]')) $('#notes').hidden=true;
   const a=e.target.closest('a[data-login]'); if(a){ pendingLoginRole=a.dataset.login; if(('#'+curHash())==='#login') renderLogin(); }
@@ -3940,8 +3984,10 @@ document.addEventListener('click',e=>{
     case 'guide-home': GF=null; GS=0; clearInterval(gTick); guideDraw(); break;
     case 'guide-close': guideClose(); break;
     case 'guide-say': { const f=GF&&GFLOWS[GF], st=f&&f.steps[GS]; gSpeak=true; gSay(st?st.t:'Hi! I am your helper. What do you want? Tap a picture.'); break; }
-    case 'lang': { const m=$('#langMenu'); const open=m.hidden; m.hidden=!open; b.setAttribute('aria-expanded',String(open)); if(open){ const cur=m.querySelector('[aria-checked=true]')||m.querySelector('[data-lang]'); setTimeout(()=>cur.focus(),20); } break; }
+    case 'lang': { const m=$('#langMenu'); const open=m.hidden; m.hidden=!open; b.setAttribute('aria-expanded',String(open)); if(open){ const tm=$('#themeMenu'); if(tm&&!tm.hidden){ tm.hidden=true; $('#themeBtn').setAttribute('aria-expanded','false'); } const cur=m.querySelector('[aria-checked=true]')||m.querySelector('[data-lang]'); setTimeout(()=>cur.focus(),20); } break; }
     case 'pick-lang': { $('#langMenu').hidden=true; $('#langBtn').setAttribute('aria-expanded','false'); if(ds.lang!==langVal()) setLang(ds.lang); $('#langBtn').focus(); break; }
+    case 'theme-menu': { const m=$('#themeMenu'); const open=m.hidden; m.hidden=!open; b.setAttribute('aria-expanded',String(open)); if(open){ const lm=$('#langMenu'); if(lm&&!lm.hidden){ lm.hidden=true; $('#langBtn').setAttribute('aria-expanded','false'); } const cur=m.querySelector('[aria-checked=true]')||m.querySelector('[data-theme-val]'); setTimeout(()=>cur&&cur.focus(),20); } break; }
+    case 'pick-theme': { $('#themeMenu').hidden=true; $('#themeBtn').setAttribute('aria-expanded','false'); setTheme(ds.themeVal,true); $('#themeBtn').focus(); break; }
     case 'expand': { const r=R(ds.id); const n=expandReq(r,'manual'); toast(n?`${n} compatible donor${n>1?'s':''} alerted (${compatFor(r).filter(g=>g!==r.group).map(pretty).join(', ')}).`:'Compatible groups included. No more eligible donors right now; please call a blood bank.'); renderPatient(); renderNav('patient'); break; }
     case 'slip': { const r=R(ds.id); if(r&&!canSlip(r)){ toast('Hospital slips are visible to admins only.'); break; } if(r&&r.slip) openModal('Hospital requisition slip',`<img src="${r.slip}" alt="Hospital requisition slip for ${esc(r.pname)}"><p class="muted small">Uploaded by the patient's attendant for the ${pretty(r.group)} request at ${esc(r.hospital)}.</p>`); break; }
     case 'cert': { const d=me(); const x=d.donations[+ds.i]; if(x){ x.seen=true; save(); showCert(d,x); } break; }
@@ -4001,8 +4047,52 @@ function recordDonation(r,d){ if(!d) return; r.responses[d.id]={s:'donated',t:Da
 $('#resetBtn').addEventListener('click',()=>{ const b=$('#resetBtn'); if(!pendingReset){ pendingReset=true; b.textContent='Click again to reset'; setTimeout(()=>{pendingReset=false;b.textContent="Reset sample data";},4000); return; }
   pendingReset=false; b.textContent="Reset sample data"; S=showcaseSeed(); ensureDemo(); save(); setSession(null); toast('Sample data restored.'); renderNav('admin'); renderAdmin(); });
 
-$('#themeBtn').addEventListener('click',()=>{ const root=document.documentElement; const cur=root.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); root.dataset.theme=cur==='dark'?'light':'dark'; try{localStorage.setItem(DB_KEY+'-theme',root.dataset.theme);}catch(e){} });
-try{ const t=localStorage.getItem(DB_KEY+'-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+const THEME_META={
+  system:{icon:'◐',label:'Auto (System)',scheme:'light dark'},
+  light:{icon:'☀',label:'Light',scheme:'light'},
+  rose:{icon:'✿',label:'Soft Rose',scheme:'light'},
+  dark:{icon:'☾',label:'Dark',scheme:'dark'}
+};
+function applyTheme(t){
+  const key=THEME_META[t]?t:'system';
+  const root=document.documentElement;
+  if(key==='system') delete root.dataset.theme;
+  else root.dataset.theme=key;
+  const meta=document.querySelector('meta[name="color-scheme"]');
+  if(meta) meta.content=THEME_META[key].scheme;
+  const btn=$('#themeBtn');
+  if(btn){
+    const info=THEME_META[key];
+    btn.textContent=info.icon;
+    btn.setAttribute('aria-label',`Theme: ${info.label}. Choose theme`);
+    btn.title=`Theme: ${info.label}`;
+  }
+  document.querySelectorAll('#themeMenu [data-theme-val]').forEach(el=>{
+    el.setAttribute('aria-checked',el.dataset.themeVal===key?'true':'false');
+  });
+}
+function setTheme(t,announceChange){
+  const key=THEME_META[t]?t:'system';
+  applyTheme(key);
+  try{
+    if(key==='system') localStorage.removeItem(DB_KEY+'-theme');
+    else localStorage.setItem(DB_KEY+'-theme',key);
+  }catch(e){}
+  if(announceChange) toast(`Theme: ${THEME_META[key].label} ✓`);
+}
+$('#themeMenu').addEventListener('keydown',e=>{
+  const items=[...$('#themeMenu').querySelectorAll('[role="menuitemradio"]')];
+  const idx=items.indexOf(document.activeElement);
+  if(idx<0) return;
+  let next=-1;
+  if(e.key==='ArrowDown') next=(idx+1)%items.length;
+  else if(e.key==='ArrowUp') next=(idx-1+items.length)%items.length;
+  else if(e.key==='Home') next=0;
+  else if(e.key==='End') next=items.length-1;
+  if(next>=0){ e.preventDefault(); items[next].focus(); }
+});
+window.addEventListener('storage',e=>{ if(e.key===DB_KEY+'-theme') applyTheme(e.newValue||'system'); });
+try{ applyTheme(localStorage.getItem(DB_KEY+'-theme')||'system'); }catch(e){ applyTheme('system'); }
 
 fillSelect($('#dr-group'),GROUPS,pretty); fillSelect($('#dr-city'),CITIES);
 function genderToggle(selId,scope,hintId){ const g=$(selId).value; document.querySelectorAll(scope+' [data-g]').forEach(el=>{ const show=el.dataset.g===g; el.hidden=!show; if(!show){ const i=el.querySelector('input'); if(i) i.checked=false; } });
@@ -4011,7 +4101,7 @@ $('#e-gender').addEventListener('change',()=>{ genderToggle('#e-gender','#eligFo
 { const el=$('#dr-pin'), go=debounce(()=>pinFill('dr',false),140); el.addEventListener('input',()=>{ el.value=el.value.replace(/\D/g,'').slice(0,6); if(el.value.length===6) pinFill('dr',false); else go(); }); }
 $('#dr-gender').addEventListener('change',()=>genderToggle('#dr-gender','#drForm','#dr-gaphint')); genderToggle('#dr-gender','#drForm','#dr-gaphint');
 load(); try{ relocateSamples(); }catch(e){} applyLang(); runElig(); route(); try{ fbStart(); }catch(e){} try{ apiStart(); }catch(e){} startTranslator(); try{ startQuotes(); }catch(e){} try{ initChatVoice(); }catch(e){}
-window.__bb={setLang,toggleChat,setSession,closeModal,get S(){return S;},me:()=>me(),slip:()=>{ SLIP.pr=sampleSlip(); showSlip('pr'); },stats:d=>donorStats(d),speakable,voicesFor};
+window.__bb={setLang,setTheme,toggleChat,setSession,closeModal,get S(){return S;},me:()=>me(),slip:()=>{ SLIP.pr=sampleSlip(); showSlip('pr'); },stats:d=>donorStats(d),speakable,voicesFor};
 })();
 </script>
 
