@@ -4,5 +4,3 @@ data/
 *.db
 *.db-wal
 *.db-shm
-
-blodd-bridge-main/
