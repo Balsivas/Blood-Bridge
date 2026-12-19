@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: blood-bridge
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.15.0
+      - key: BB_PROVIDER
+        value: inapp
+      - key: DB_PATH
+        value: ./data/bloodbridge.db

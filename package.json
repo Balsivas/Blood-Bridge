@@ -1,0 +1,15 @@
+{
+  "name": "blood-bridge",
+  "version": "1.0.0",
+  "description": "Blood Bridge — Smart Emergency & Blood Donor Network backend and web app",
+  "type": "module",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "test": "node --test backend/server.test.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
