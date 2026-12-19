@@ -52,6 +52,54 @@ export const CITY = {
   Visakhapatnam: [17.6868, 83.2185],
 };
 
+export const DISTRICT_CATALOG = [
+  { state: 'Andhra Pradesh', district: 'Kakinada', cities: ['Kakinada', 'Peddapuram', 'Samalkot', 'Surampalem', 'Pithapuram'] },
+  { state: 'Andhra Pradesh', district: 'East Godavari', cities: ['Rajahmundry', 'Rajamahendravaram'] },
+  { state: 'Andhra Pradesh', district: 'Dr. B.R. Ambedkar Konaseema', cities: ['Amalapuram'] },
+  { state: 'Andhra Pradesh', district: 'Visakhapatnam', cities: ['Visakhapatnam'] },
+  { state: 'Andhra Pradesh', district: 'NTR (Vijayawada)', cities: ['Vijayawada'] },
+  { state: 'Andhra Pradesh', district: 'Guntur', cities: ['Guntur'] },
+  { state: 'Telangana', district: 'Hyderabad', cities: ['Hyderabad'] },
+  { state: 'Tamil Nadu', district: 'Chennai', cities: ['Chennai'] },
+  { state: 'Karnataka', district: 'Bengaluru Urban', cities: ['Bengaluru'] },
+  { state: 'Maharashtra', district: 'Mumbai', cities: ['Mumbai'] },
+  { state: 'Delhi', district: 'New Delhi', cities: ['Delhi'] },
+];
+
+export function resolveDistrictForCity(city = '', state = '', district = '') {
+  const cLower = String(city || '').trim().toLowerCase();
+  const dLower = String(district || '').trim().toLowerCase();
+  const sLower = String(state || '').trim().toLowerCase();
+  let match = null;
+  if (dLower) {
+    match = DISTRICT_CATALOG.find(
+      (x) => x.district.toLowerCase() === dLower && (!sLower || x.state.toLowerCase() === sLower)
+    );
+  }
+  if (!match && cLower) {
+    match = DISTRICT_CATALOG.find(
+      (x) => x.district.toLowerCase() === cLower || x.cities.some((c) => c.toLowerCase() === cLower)
+    );
+  }
+  return {
+    state: state || match?.state || 'Andhra Pradesh',
+    district: district || match?.district || (city || 'Kakinada'),
+  };
+}
+
+export function buildEraktkoshInfo({ state = '', district = '', city = '', group = '' } = {}) {
+  const resolved = resolveDistrictForCity(city, state, district);
+  return {
+    state: resolved.state,
+    district: resolved.district,
+    group: group || '',
+    portalUrl: 'https://eraktkosh.mohfw.gov.in/',
+    stockUrl: 'https://eraktkosh.mohfw.gov.in/BLDAHIMS/bloodbank/stockAvailability.cnt',
+    nearbyBanksUrl: 'https://eraktkosh.mohfw.gov.in/BLDAHIMS/bloodbank/nearbyBB.cnt',
+    queryLabel: `${resolved.district}, ${resolved.state}${group ? ` (${pretty(group)})` : ''}`,
+  };
+}
+
 export const ADMIN_TEAM = [
   { name: 'Blood Bridge Admin', role: 'Network administrator', phones: ['+919000000999', '9000000999'] },
   { name: 'Kamana Bala Subhrahmanya Siva Syam', role: 'Team Lead & Full-Stack Architecture', phones: ['+919515389589', '9515389589'] },
@@ -86,11 +134,53 @@ export const maskPh = (p) => {
 export const pretty = (g) => String(g || '').replace('-', '−');
 export const daysAgo = (n) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
 
-export const gapDays = (d) => (d && d.gender === 'F' ? 120 : 90);
+export const COOLDOWN_RULES = { M: 90, F: 120, O: 90 };
+export const gapDays = (d) => (d && d.gender === 'F' ? COOLDOWN_RULES.F : COOLDOWN_RULES.M);
+
+export function getDonorCooldown(d) {
+  const gender = d && ['M', 'F', 'O'].includes(d.gender) ? d.gender : 'M';
+  const genderLabel = gender === 'F' ? 'Female' : gender === 'O' ? 'Other' : 'Male';
+  const cooldownDays = gapDays({ gender });
+  const hasLast = Boolean(d && d.last);
+  const lastTs = hasLast ? new Date(d.last).getTime() : NaN;
+  const daysSinceLast =
+    hasLast && Number.isFinite(lastTs) ? Math.max(0, Math.floor((Date.now() - lastTs) / DAY)) : null;
+  const waitingDays = daysSinceLast == null ? 0 : Math.max(0, cooldownDays - daysSinceLast);
+  const nextEligibleDate =
+    waitingDays > 0 && Number.isFinite(lastTs)
+      ? new Date(lastTs + cooldownDays * DAY).toISOString().slice(0, 10)
+      : null;
+
+  const dated = Array.isArray(d?.donations)
+    ? d.donations
+        .map((x) => new Date(x?.date).getTime())
+        .filter((t) => Number.isFinite(t))
+        .sort((a, b) => a - b)
+    : [];
+  const gaps = [];
+  for (let i = 1; i < dated.length; i++) {
+    gaps.push(Math.max(0, Math.round((dated[i] - dated[i - 1]) / DAY)));
+  }
+  const lastGapDays = gaps.length ? gaps[gaps.length - 1] : null;
+  const avgGapDays = gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
+
+  return {
+    gender,
+    genderLabel,
+    cooldownDays,
+    daysSinceLast,
+    waitingDays,
+    inCooldown: waitingDays > 0,
+    eligibleNow: Boolean(d && d.available !== false && waitingDays === 0 && !d.suspended && !d.hold),
+    nextEligibleDate,
+    lastDonationDate: hasLast ? String(d.last) : null,
+    lastGapDays,
+    avgGapDays,
+  };
+}
+
 export function waitDays(d) {
-  if (!d || !d.last) return 0;
-  const since = Math.floor((Date.now() - new Date(d.last).getTime()) / DAY);
-  return Math.max(0, gapDays(d) - since);
+  return getDonorCooldown(d).waitingDays;
 }
 export const isElig = (d) => Boolean(d && d.available && waitDays(d) === 0 && !d.suspended && !d.hold);
 
@@ -118,20 +208,131 @@ export function compatFor(r) {
   return ['plasma', 'platelets'].includes(r.component) ? (PLASMA[r.group] || []) : getCompatibleDonorTypes(r.group);
 }
 
+export function getSuitedBloodInfo(group, component = 'whole') {
+  const raw = compatFor({ group, component });
+  const suitedGroups = raw.includes(group) ? [group, ...raw.filter((g) => g !== group)] : raw;
+  return {
+    patientGroup: group,
+    component,
+    componentLabel: COMPONENTS[component] || COMPONENTS.whole,
+    suitedGroups,
+    exactGroup: group,
+    compatibleOnlyGroups: suitedGroups.filter((g) => g !== group),
+  };
+}
+
 export function score(d, r) {
   if (!compatFor(r).includes(d.group)) return -1;
   let s = d.group === r.group ? 30 : 15;
   const dist = km(coords(d), coords(r));
   s += dist <= 5 ? 30 : dist <= 15 ? 22 : dist <= 30 ? 15 : dist <= 60 ? 8 : 3;
-  if (waitDays(d) === 0) s += 25;
+  const cd = getDonorCooldown(d);
+  if (cd.waitingDays === 0) {
+    const extraRest = cd.daysSinceLast == null ? 5 : Math.min(5, Math.floor((cd.daysSinceLast - cd.cooldownDays) / 30));
+    s += 20 + Math.max(0, extraRest);
+  } else {
+    s += Math.max(0, Math.round(12 * (1 - cd.waitingDays / cd.cooldownDays)));
+  }
   if (d.available) s += 15;
   return Math.min(100, s);
+}
+
+export function compareCooldownGap(a, b) {
+  const ca = a.cooldown || getDonorCooldown(a.d || a);
+  const cb = b.cooldown || getDonorCooldown(b.d || b);
+  const availA = (a.d || a).available !== false ? 0 : 1;
+  const availB = (b.d || b).available !== false ? 0 : 1;
+  if (availA !== availB) return availA - availB;
+  if (ca.waitingDays !== cb.waitingDays) return ca.waitingDays - cb.waitingDays;
+  const gapA = ca.daysSinceLast == null ? Number.MAX_SAFE_INTEGER : ca.daysSinceLast;
+  const gapB = cb.daysSinceLast == null ? Number.MAX_SAFE_INTEGER : cb.daysSinceLast;
+  if (gapA !== gapB) return gapB - gapA;
+  const kmA = a.km != null ? a.km : 0;
+  const kmB = b.km != null ? b.km : 0;
+  return kmA - kmB;
 }
 
 export function ranked(r, donors) {
   return (donors || [])
     .filter((d) => !d.suspended && !d.hold)
-    .map((d) => ({ d, s: score(d, r), km: km(coords(d), coords(r)) }))
+    .map((d) => ({ d, s: score(d, r), km: km(coords(d), coords(r)), cooldown: getDonorCooldown(d) }))
     .filter((x) => x.s >= 0)
-    .sort((a, b) => b.s - a.s || a.km - b.km);
+    .sort((a, b) => b.s - a.s || compareCooldownGap(a, b))
+    .map((x, idx) => ({ ...x, rank: idx + 1 }));
+}
+
+export function rankDonorsByCooldown(donors, opts = {}) {
+  const { group, component = 'whole', city, lat, lng, eligibleOnly = false } = opts;
+  const suited = group ? compatFor({ group, component }) : null;
+  const hasOrigin = Boolean(city || (lat != null && lng != null));
+  const origin = hasOrigin ? coords({ city, lat, lng }) : null;
+  return (donors || [])
+    .filter((d) => !d.suspended && !d.hold)
+    .filter((d) => (!suited ? true : suited.includes(d.group)))
+    .filter((d) => (!city ? true : String(d.city).toLowerCase() === String(city).toLowerCase()))
+    .map((d) => {
+      const cooldown = getDonorCooldown(d);
+      const dist = origin ? km(coords(d), origin) : null;
+      const s = group ? score(d, { group, component, city: city || d.city, lat, lng }) : null;
+      return { d, cooldown, km: dist, s };
+    })
+    .filter((x) => (!eligibleOnly ? true : x.cooldown.eligibleNow))
+    .sort(compareCooldownGap)
+    .map((x, idx) => ({ ...x, rank: idx + 1 }));
+}
+
+export function approxDonorCoords(d) {
+  const [lat, lng] = coords(d);
+  let h = 2166136261;
+  const id = String(d?.id || d?.city || 'bb');
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const angle = ((h >>> 0) % 360) * (Math.PI / 180);
+  const offsetDeg = 0.011 + (((h >>> 8) & 0xff) / 255) * 0.007; // ~1.2 - 1.9 km privacy offset
+  return {
+    lat: Number((lat + Math.cos(angle) * offsetDeg).toFixed(3)),
+    lng: Number((lng + Math.sin(angle) * offsetDeg).toFixed(3)),
+    approxRadiusKm: 1.5,
+  };
+}
+
+export function rankBloodBanks(bloodBanks, opts = {}) {
+  const { group = '', component = 'whole', city = '', lat = null, lng = null } = opts;
+  const suited = group ? compatFor({ group, component }) : GROUPS.slice();
+  const origin = coords({ city: city || 'Kakinada', lat, lng });
+  const enriched = (bloodBanks || []).map((b) => {
+    const inv = b.inventory || {};
+    const totalUnits = GROUPS.reduce((sum, g) => sum + Math.max(0, Number(inv[g]) || 0), 0);
+    const matchingStock = {};
+    let suitedUnits = 0;
+    for (const g of suited) {
+      const qty = Math.max(0, Number(inv[g]) || 0);
+      if (qty > 0) {
+        matchingStock[g] = qty;
+        suitedUnits += qty;
+      }
+    }
+    const dist = km(origin, coords(b));
+    return {
+      ...b,
+      km: Number(dist.toFixed(1)),
+      totalUnits,
+      suitedUnits,
+      hasAvailableStock: suitedUnits > 0,
+      matchingStock,
+    };
+  });
+  enriched.sort(
+    (a, b) =>
+      (a.hasAvailableStock ? 0 : 1) - (b.hasAvailableStock ? 0 : 1) ||
+      a.km - b.km ||
+      b.suitedUnits - a.suitedUnits
+  );
+  return {
+    suitedGroups: suited,
+    nearestWithStock: enriched.filter((b) => b.hasAvailableStock).slice(0, 3),
+    bloodBanks: enriched,
+  };
 }

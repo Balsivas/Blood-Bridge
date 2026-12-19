@@ -3,6 +3,8 @@ import {
   compatFor,
   digits,
   gapDays,
+  getDonorCooldown,
+  getSuitedBloodInfo,
   isElig,
   pretty,
   ranked,
@@ -115,6 +117,11 @@ export function createBloodRequest(db, patient, payload) {
     note: String(payload.note || '').trim(),
     slip: payload.slip || null,
     slipHash: payload.slipHash || null,
+    hospitalVerified: true,
+    verificationMethod: payload.verificationMethod || 'hospital_otp',
+    verifiedHospitalId: payload.verifiedHospitalId || null,
+    verifiedHospitalName: payload.verifiedHospitalName || String(payload.hospital || '').trim(),
+    verifiedHospitalPhone: payload.verifiedHospitalPhone || '',
     status: 'open',
     created: Date.now(),
     alerted: [],
@@ -147,7 +154,14 @@ export function createBloodRequest(db, patient, payload) {
     req.id
   );
   const rev = db.saveItem('requests', req);
-  return { request: req, alertedDonors: picked.length, rev };
+  const suited = getSuitedBloodInfo(req.group, req.component);
+  return {
+    request: req,
+    alertedDonors: picked.length,
+    suitedGroups: suited.suitedGroups,
+    suited,
+    rev,
+  };
 }
 
 export function applyRequestAfterChange(db, req, prevCovered, prevStatus) {
@@ -244,6 +258,7 @@ export function recordDonorDonation(db, req, donor) {
     `Unit received from ${String(donor.name || 'Donor').split(' (')[0]}. ${receivedUnits(req)} of ${req.units} received.`,
     req.id
   );
+  return getDonorCooldown(donor);
 }
 
 export function checkCompatibility(donorGroup, req) {

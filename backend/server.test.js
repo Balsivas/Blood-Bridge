@@ -141,11 +141,12 @@ describe('Blood Bridge Backend API', () => {
     assert.equal(pRes.status, 201);
     const patientId = pRes.json.patient.id;
 
-    // 3. Create AB- blood request
+    // 3. Create AB- blood request (hospital-verified)
     const rRes = await req('/api/requests', {
       method: 'POST',
       body: {
         patientId,
+        hospitalUserId: 'hosp-gsl-rjy',
         pname: 'Lakshmi Devi',
         group: 'AB-',
         units: 1,
@@ -156,6 +157,7 @@ describe('Blood Bridge Backend API', () => {
       },
     });
     assert.equal(rRes.status, 201);
+    assert.equal(rRes.json.request.hospitalVerified, true);
     const reqId = rRes.json.request.id;
     assert.ok(rRes.json.request.alerted.includes(donorId));
 
@@ -331,5 +333,344 @@ describe('Blood Bridge Backend API', () => {
     const notFound = await req('/api/nonexistent');
     assert.equal(notFound.status, 404);
     assert.equal(notFound.json.ok, false);
+  });
+
+  it('returns suited blood groups for a patient requirement via /api/compatibility', async () => {
+    const res = await req('/api/compatibility?group=B%2B&component=whole');
+    assert.equal(res.status, 200);
+    assert.equal(res.json.ok, true);
+    assert.equal(res.json.patientGroup, 'B+');
+    assert.deepEqual(res.json.suitedGroups, ['B+', 'B-', 'O+', 'O-']);
+
+    const plasmaRes = await req('/api/compatibility?group=A%2B&component=plasma');
+    assert.equal(plasmaRes.status, 200);
+    assert.deepEqual(plasmaRes.json.suitedGroups, ['A+', 'A-', 'AB+', 'AB-']);
+
+    const chartRes = await req('/api/compatibility');
+    assert.equal(chartRes.status, 200);
+    assert.equal(chartRes.json.chart.length, 8);
+  });
+
+  it('tracks Male (90d) and Female (120d) cooldown waiting days and blocks accept during cooldown', async () => {
+    const daysAgoIso = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+
+    // Male donor donated 50 days ago -> 90-day rule => 40 waiting days left
+    const maleRes = await req('/api/donors', {
+      method: 'POST',
+      body: {
+        name: 'Male Cooldown',
+        phone: '9666655501',
+        age: 27,
+        gender: 'M',
+        group: 'O+',
+        weight: 66,
+        city: 'Kakinada',
+        last: daysAgoIso(50),
+      },
+    });
+    assert.equal(maleRes.status, 201);
+    const maleId = maleRes.json.donor.id;
+
+    // Female donor donated 100 days ago -> 120-day rule => 20 waiting days left (even though > 90 days!)
+    const femaleRes = await req('/api/donors', {
+      method: 'POST',
+      body: {
+        name: 'Female Cooldown',
+        phone: '9666655502',
+        age: 25,
+        gender: 'F',
+        group: 'O+',
+        weight: 55,
+        city: 'Kakinada',
+        last: daysAgoIso(100),
+      },
+    });
+    assert.equal(femaleRes.status, 201);
+    const femaleId = femaleRes.json.donor.id;
+
+    const mCd = await req(`/api/donors/${maleId}/cooldown`);
+    assert.equal(mCd.status, 200);
+    assert.equal(mCd.json.cooldown.cooldownDays, 90);
+    assert.equal(mCd.json.cooldown.daysSinceLast, 50);
+    assert.equal(mCd.json.cooldown.waitingDays, 40);
+    assert.equal(mCd.json.cooldown.inCooldown, true);
+    assert.equal(mCd.json.rules.maleDays, 90);
+    assert.equal(mCd.json.rules.femaleDays, 120);
+
+    const fCd = await req(`/api/donors/${femaleId}/cooldown`);
+    assert.equal(fCd.status, 200);
+    assert.equal(fCd.json.cooldown.cooldownDays, 120);
+    assert.equal(fCd.json.cooldown.daysSinceLast, 100);
+    assert.equal(fCd.json.cooldown.waitingDays, 20);
+    assert.equal(fCd.json.cooldown.inCooldown, true);
+
+    // Attempting to accept an open O+ request while in cooldown returns 409
+    const stateRes = await req('/api/state');
+    const pId = stateRes.json.patients[0].id;
+    const reqRes = await req('/api/requests', {
+      method: 'POST',
+      body: {
+        patientId: pId,
+        hospitalUserId: 'hosp-ggh-kkd',
+        pname: 'Cooldown Test Patient',
+        group: 'O+',
+        units: 1,
+        urgency: 'urgent',
+        hospital: 'GGH Kakinada',
+        city: 'Kakinada',
+      },
+    });
+    assert.equal(reqRes.status, 201);
+    assert.deepEqual(reqRes.json.suitedGroups, ['O+', 'O-']);
+
+    const blockedAccept = await req(`/api/requests/${reqRes.json.request.id}/respond`, {
+      method: 'POST',
+      body: { donorId: femaleId, action: 'accept' },
+    });
+    assert.equal(blockedAccept.status, 409);
+    assert.match(blockedAccept.json.error, /120-day.*20 waiting day/);
+  });
+
+  it('ranks donors by cooldown status and gap of days between donations via /api/donors/rankings and /api/match', async () => {
+    const daysAgoIso = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+
+    const dLongGap = await req('/api/donors', {
+      method: 'POST',
+      body: {
+        name: 'Long Gap Donor',
+        phone: '9666655511',
+        age: 29,
+        gender: 'M',
+        group: 'AB-',
+        weight: 70,
+        city: 'Visakhapatnam',
+        last: daysAgoIso(210),
+      },
+    });
+    const dRecentElig = await req('/api/donors', {
+      method: 'POST',
+      body: {
+        name: 'Recent Eligible Donor',
+        phone: '9666655512',
+        age: 29,
+        gender: 'M',
+        group: 'AB-',
+        weight: 70,
+        city: 'Visakhapatnam',
+        last: daysAgoIso(100),
+      },
+    });
+    const dShortWait = await req('/api/donors', {
+      method: 'POST',
+      body: {
+        name: 'Short Wait Donor',
+        phone: '9666655513',
+        age: 29,
+        gender: 'M',
+        group: 'AB-',
+        weight: 70,
+        city: 'Visakhapatnam',
+        last: daysAgoIso(75),
+      },
+    });
+    const dLongWait = await req('/api/donors', {
+      method: 'POST',
+      body: {
+        name: 'Long Wait Donor',
+        phone: '9666655514',
+        age: 29,
+        gender: 'M',
+        group: 'AB-',
+        weight: 70,
+        city: 'Visakhapatnam',
+        last: daysAgoIso(15),
+      },
+    });
+    assert.equal(dLongGap.status, 201);
+    assert.equal(dRecentElig.status, 201);
+    assert.equal(dShortWait.status, 201);
+    assert.equal(dLongWait.status, 201);
+
+    const rkRes = await req('/api/donors/rankings?group=AB-&city=Visakhapatnam');
+    assert.equal(rkRes.status, 200);
+    const ids = rkRes.json.rankings.map((x) => x.donor.id);
+    const idxLongGap = ids.indexOf(dLongGap.json.donor.id);
+    const idxRecentElig = ids.indexOf(dRecentElig.json.donor.id);
+    const idxShortWait = ids.indexOf(dShortWait.json.donor.id);
+    const idxLongWait = ids.indexOf(dLongWait.json.donor.id);
+
+    assert.ok(idxLongGap >= 0 && idxRecentElig > idxLongGap);
+    assert.ok(idxShortWait > idxRecentElig);
+    assert.ok(idxLongWait > idxShortWait);
+
+    const matchRes = await req('/api/match?group=AB-&city=Visakhapatnam&eligible=true&sort=cooldown');
+    assert.equal(matchRes.status, 200);
+    assert.deepEqual(matchRes.json.suitedGroups, ['AB-', 'A-', 'B-', 'O-']);
+    const matchIds = matchRes.json.matches.map((x) => x.donor.id);
+    assert.ok(matchIds.includes(dLongGap.json.donor.id));
+    assert.ok(!matchIds.includes(dShortWait.json.donor.id));
+  });
+
+  it('allows registered blood banks to update stock and returns top 3 nearest blood banks with stock first', async () => {
+    const createBank = await req('/api/blood-banks', {
+      method: 'POST',
+      body: {
+        name: 'Care Coastal Blood Bank',
+        type: 'Charitable',
+        addr: 'Main Road, Kakinada',
+        city: 'Kakinada',
+        phone: '9000099111',
+        inventory: { 'O-': 4, 'O+': 0, 'A-': 2, 'A+': 0, 'B-': 0, 'B+': 0, 'AB-': 0, 'AB+': 0 },
+      },
+    });
+    assert.equal(createBank.status, 201);
+    const bankId = createBank.json.bloodBank.id;
+
+    const upd = await req(`/api/blood-banks/${bankId}/stock`, {
+      method: 'PATCH',
+      body: { inventory: { 'A-': 7, 'B-': 3 } },
+    });
+    assert.equal(upd.status, 200);
+    assert.equal(upd.json.bloodBank.inventory['A-'], 7);
+    assert.equal(upd.json.bloodBank.inventory['O-'], 4);
+
+    const search = await req('/api/blood-banks?group=A-&city=Kakinada');
+    assert.equal(search.status, 200);
+    assert.deepEqual(search.json.suitedGroups, ['A-', 'O-']);
+    assert.ok(search.json.nearestWithStock.length >= 1 && search.json.nearestWithStock.length <= 3);
+    // Every bank in nearestWithStock must have compatible stock > 0 and be sorted by ascending km
+    for (let i = 0; i < search.json.nearestWithStock.length; i += 1) {
+      const b = search.json.nearestWithStock[i];
+      assert.ok(b.suitedUnits > 0);
+      if (i > 0) assert.ok(b.km >= search.json.nearestWithStock[i - 1].km);
+    }
+    // Top list on bloodBanks places stock-available banks before zero-stock banks
+    const firstZeroIdx = search.json.bloodBanks.findIndex((b) => !b.hasAvailableStock);
+    if (firstZeroIdx !== -1) {
+      for (let i = firstZeroIdx; i < search.json.bloodBanks.length; i += 1) {
+        assert.equal(search.json.bloodBanks[i].hasAvailableStock, false);
+      }
+    }
+  });
+
+  it('enforces hospital verification (account or hospital OTP) on /api/requests and blocks unverified requests', async () => {
+    const stateRes = await req('/api/state');
+    const patientId = stateRes.json.patients[0].id;
+
+    // Unverified request must be rejected with 403
+    const blocked = await req('/api/requests', {
+      method: 'POST',
+      body: {
+        patientId,
+        pname: 'Unverified Patient',
+        group: 'O+',
+        units: 1,
+        urgency: 'urgent',
+        hospital: 'Unknown Clinic',
+        city: 'Kakinada',
+      },
+    });
+    assert.equal(blocked.status, 403);
+    assert.match(blocked.json.error, /Unverified blood request blocked/i);
+
+    // Registered hospital user flow
+    const hospRes = await req('/api/hospitals', {
+      method: 'POST',
+      body: {
+        name: 'Dr. Kavitha Rao',
+        hospitalName: 'Trust Med Hospital',
+        city: 'Kakinada',
+        phone: '9000099222',
+        regNo: 'AP-MED-9922',
+      },
+    });
+    assert.equal(hospRes.status, 201);
+    const hospitalId = hospRes.json.hospital.id;
+
+    const acctReq = await req('/api/requests', {
+      method: 'POST',
+      body: {
+        hospitalUserId: hospitalId,
+        pname: 'Verified Account Patient',
+        group: 'B+',
+        units: 1,
+        urgency: 'urgent',
+        hospital: 'Trust Med Hospital',
+        city: 'Kakinada',
+      },
+    });
+    assert.equal(acctReq.status, 201);
+    assert.equal(acctReq.json.request.hospitalVerified, true);
+    assert.equal(acctReq.json.request.verificationMethod, 'hospital_account');
+    assert.equal(acctReq.json.request.verifiedHospitalId, hospitalId);
+
+    // Hospital OTP verification flow
+    const hospPhone = '9000000201'; // Seeded GGH Kakinada desk phone
+    const otpSend = await req('/api/otp/send', {
+      method: 'POST',
+      body: { phone: hospPhone, channel: 'sms', role: 'hospital', purpose: 'hospital_request' },
+    });
+    assert.equal(otpSend.status, 200);
+    const otpVer = await req('/api/otp/verify', {
+      method: 'POST',
+      body: { phone: hospPhone, otp: otpSend.json.demoOtp },
+    });
+    assert.equal(otpVer.status, 200);
+
+    const otpReq = await req('/api/requests', {
+      method: 'POST',
+      body: {
+        patientId,
+        hospitalOtpPhone: hospPhone,
+        pname: 'OTP Verified Patient',
+        group: 'A+',
+        units: 2,
+        urgency: 'critical',
+        hospital: 'GGH Kakinada',
+        city: 'Kakinada',
+      },
+    });
+    assert.equal(otpReq.status, 201);
+    assert.equal(otpReq.json.request.hospitalVerified, true);
+    assert.equal(otpReq.json.request.verificationMethod, 'hospital_otp');
+  });
+
+  it('provides district-based e-RaktKosh search metadata and privacy-safe donor/bank map markers', async () => {
+    const erRes = await req('/api/eraktkosh?city=Kakinada&group=O-');
+    assert.equal(erRes.status, 200);
+    assert.equal(erRes.json.state, 'Andhra Pradesh');
+    assert.equal(erRes.json.district, 'Kakinada');
+    assert.match(erRes.json.stockUrl, /^https:\/\/eraktkosh\.mohfw\.gov\.in/);
+    assert.ok(erRes.json.localBloodBanks.length >= 1);
+
+    const dRes = await req('/api/donors', {
+      method: 'POST',
+      body: {
+        name: 'Private Map Donor',
+        phone: '9666611199',
+        age: 30,
+        gender: 'M',
+        group: 'O-',
+        weight: 72,
+        city: 'Kakinada',
+        lat: 16.9604,
+        lng: 82.2400,
+      },
+    });
+    assert.equal(dRes.status, 201);
+
+    const mapRes = await req('/api/map?group=O-&city=Kakinada');
+    assert.equal(mapRes.status, 200);
+    assert.equal(mapRes.json.privacyProtected, true);
+    assert.equal(mapRes.json.privacyRadiusKm, 1.5);
+    assert.ok(mapRes.json.bloodBanks.length >= 1);
+    const marker = mapRes.json.donors.find((m) => m.id === dRes.json.donor.id);
+    assert.ok(marker);
+    // Exact coordinates, phone, and name must NEVER appear in map donor markers
+    assert.notEqual(marker.lat, 16.9604);
+    assert.notEqual(marker.lng, 82.2400);
+    assert.equal(marker.phone, undefined);
+    assert.equal(marker.name, undefined);
+    assert.equal(marker.approxRadiusKm, 1.5);
   });
 });

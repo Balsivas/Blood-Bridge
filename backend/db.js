@@ -3,7 +3,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { buildShowcaseSeed } from './seed.js';
 
-const COLLECTIONS = ['donors', 'patients', 'requests', 'notes', 'reports', 'outbox', 'otplog', 'msgs'];
+const COLLECTIONS = ['donors', 'patients', 'requests', 'notes', 'reports', 'outbox', 'otplog', 'msgs', 'bloodbanks', 'hospitals'];
 
 export class BloodBridgeDB {
   /**
@@ -21,6 +21,7 @@ export class BloodBridgeDB {
     this.db.exec('PRAGMA foreign_keys = ON;');
     this.initSchema();
     this.seedIfEmpty();
+    this.ensureAuxSeeded();
   }
 
   initSchema() {
@@ -134,6 +135,24 @@ export class BloodBridgeDB {
         fails INTEGER NOT NULL DEFAULT 0,
         locked_until INTEGER NOT NULL DEFAULT 0
       );
+
+      CREATE TABLE IF NOT EXISTS bloodbanks (
+        id TEXT PRIMARY KEY,
+        city TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        created INTEGER NOT NULL,
+        data TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_bloodbanks_city ON bloodbanks(city);
+
+      CREATE TABLE IF NOT EXISTS hospitals (
+        id TEXT PRIMARY KEY,
+        phone TEXT NOT NULL,
+        city TEXT NOT NULL,
+        created INTEGER NOT NULL,
+        data TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_hospitals_phone ON hospitals(phone);
     `);
 
     const row = this.db.prepare("SELECT value FROM meta WHERE key = 'rev'").get();
@@ -186,6 +205,21 @@ export class BloodBridgeDB {
     const seed = buildShowcaseSeed();
     this.replaceAllState(seed, { markSeeded: true });
     return true;
+  }
+
+  ensureAuxSeeded() {
+    const bbCnt = this.db.prepare('SELECT COUNT(*) AS c FROM bloodbanks').get().c;
+    const hpCnt = this.db.prepare('SELECT COUNT(*) AS c FROM hospitals').get().c;
+    if (bbCnt > 0 && hpCnt > 0) return;
+    const seed = buildShowcaseSeed();
+    this.tx(() => {
+      if (bbCnt === 0 && Array.isArray(seed.bloodbanks)) {
+        for (const item of seed.bloodbanks) this.upsertItem('bloodbanks', item);
+      }
+      if (hpCnt === 0 && Array.isArray(seed.hospitals)) {
+        for (const item of seed.hospitals) this.upsertItem('hospitals', item);
+      }
+    });
   }
 
   resetToSeed() {
@@ -308,6 +342,16 @@ export class BloodBridgeDB {
           .prepare('INSERT OR REPLACE INTO msgs (id, created, data) VALUES (?, ?, ?)')
           .run(id, Number(item.t || Date.now()), json);
         break;
+      case 'bloodbanks':
+        this.db
+          .prepare('INSERT OR REPLACE INTO bloodbanks (id, city, phone, created, data) VALUES (?, ?, ?, ?, ?)')
+          .run(id, String(item.city || ''), String(item.phone || ''), Number(item.updatedAt || Date.now()), json);
+        break;
+      case 'hospitals':
+        this.db
+          .prepare('INSERT OR REPLACE INTO hospitals (id, phone, city, created, data) VALUES (?, ?, ?, ?, ?)')
+          .run(id, String(item.phone || ''), String(item.city || ''), Number(item.created || Date.now()), json);
+        break;
       default:
         break;
     }
@@ -393,6 +437,22 @@ export class BloodBridgeDB {
 
   markOtpVerified(id) {
     this.db.prepare('UPDATE otp_challenges SET verified = 1 WHERE id = ?').run(id);
+  }
+
+  hasRecentVerifiedOtp(phone, purpose = null, maxAgeMs = 30 * 60000) {
+    const cutoff = Date.now() - maxAgeMs;
+    const row = purpose
+      ? this.db
+          .prepare(
+            'SELECT id FROM otp_challenges WHERE phone = ? AND purpose = ? AND verified = 1 AND created_at >= ? ORDER BY created_at DESC LIMIT 1'
+          )
+          .get(phone, purpose, cutoff)
+      : this.db
+          .prepare(
+            'SELECT id FROM otp_challenges WHERE phone = ? AND verified = 1 AND created_at >= ? ORDER BY created_at DESC LIMIT 1'
+          )
+          .get(phone, cutoff);
+    return Boolean(row);
   }
 
   getAdminLock(key) {

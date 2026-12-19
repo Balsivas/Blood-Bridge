@@ -1,0 +1,8 @@
+backend/
+data/
+render.yaml
+public/
+.env
+.env.*
+*.db
+*.db-*
