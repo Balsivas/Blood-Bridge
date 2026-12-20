@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "node --watch backend/server.js",
-    "test": "node --test backend/server.test.js"
+    "test": "node --test backend/server.test.js backend/phase2.test.js",
+    "test:coverage": "node --test --experimental-test-coverage backend/server.test.js backend/phase2.test.js",
+    "test:perf": "node backend/perf.js"
   },
   "engines": {
     "node": ">=22.13.0"

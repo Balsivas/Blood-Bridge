@@ -1,0 +1,11 @@
+.git
+.gitignore
+.vercel
+.vercelignore
+.env
+.env.*
+node_modules
+data
+public
+*.db
+*.db-*

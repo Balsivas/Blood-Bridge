@@ -221,12 +221,14 @@ export function getSuitedBloodInfo(group, component = 'whole') {
   };
 }
 
-export function score(d, r) {
-  if (!compatFor(r).includes(d.group)) return -1;
+export function score(d, r, pre = null) {
+  const suited = pre?.suited || compatFor(r);
+  if (!suited.includes(d.group)) return -1;
   let s = d.group === r.group ? 30 : 15;
-  const dist = km(coords(d), coords(r));
+  const targetCoords = pre?.targetCoords || coords(r);
+  const dist = pre?.km != null ? pre.km : km(coords(d), targetCoords);
   s += dist <= 5 ? 30 : dist <= 15 ? 22 : dist <= 30 ? 15 : dist <= 60 ? 8 : 3;
-  const cd = getDonorCooldown(d);
+  const cd = pre?.cooldown || getDonorCooldown(d);
   if (cd.waitingDays === 0) {
     const extraRest = cd.daysSinceLast == null ? 5 : Math.min(5, Math.floor((cd.daysSinceLast - cd.cooldownDays) / 30));
     s += 20 + Math.max(0, extraRest);
@@ -253,32 +255,54 @@ export function compareCooldownGap(a, b) {
 }
 
 export function ranked(r, donors) {
-  return (donors || [])
-    .filter((d) => !d.suspended && !d.hold)
-    .map((d) => ({ d, s: score(d, r), km: km(coords(d), coords(r)), cooldown: getDonorCooldown(d) }))
-    .filter((x) => x.s >= 0)
-    .sort((a, b) => b.s - a.s || compareCooldownGap(a, b))
-    .map((x, idx) => ({ ...x, rank: idx + 1 }));
+  const suited = compatFor(r);
+  const suitedSet = new Set(suited);
+  const targetCoords = coords(r);
+  const pre = { suited, targetCoords, km: 0, cooldown: null };
+  const out = [];
+  for (const d of donors || []) {
+    if (d.suspended || d.hold || !suitedSet.has(d.group)) continue;
+    const dist = km(coords(d), targetCoords);
+    const cooldown = getDonorCooldown(d);
+    pre.km = dist;
+    pre.cooldown = cooldown;
+    out.push({ d, s: score(d, r, pre), km: dist, cooldown });
+  }
+  out.sort((a, b) => b.s - a.s || compareCooldownGap(a, b));
+  for (let i = 0; i < out.length; i++) out[i].rank = i + 1;
+  return out;
 }
 
 export function rankDonorsByCooldown(donors, opts = {}) {
   const { group, component = 'whole', city, lat, lng, eligibleOnly = false } = opts;
   const suited = group ? compatFor({ group, component }) : null;
+  const suitedSet = suited ? new Set(suited) : null;
+  const cityLower = city ? String(city).toLowerCase() : '';
   const hasOrigin = Boolean(city || (lat != null && lng != null));
   const origin = hasOrigin ? coords({ city, lat, lng }) : null;
-  return (donors || [])
-    .filter((d) => !d.suspended && !d.hold)
-    .filter((d) => (!suited ? true : suited.includes(d.group)))
-    .filter((d) => (!city ? true : String(d.city).toLowerCase() === String(city).toLowerCase()))
-    .map((d) => {
-      const cooldown = getDonorCooldown(d);
-      const dist = origin ? km(coords(d), origin) : null;
-      const s = group ? score(d, { group, component, city: city || d.city, lat, lng }) : null;
-      return { d, cooldown, km: dist, s };
-    })
-    .filter((x) => (!eligibleOnly ? true : x.cooldown.eligibleNow))
-    .sort(compareCooldownGap)
-    .map((x, idx) => ({ ...x, rank: idx + 1 }));
+  const reqLike = group ? { group, component, city: city || 'Kakinada', lat, lng } : null;
+  const pre = group ? { suited, targetCoords: origin, km: 0, cooldown: null } : null;
+  const out = [];
+
+  for (const d of donors || []) {
+    if (d.suspended || d.hold) continue;
+    if (suitedSet && !suitedSet.has(d.group)) continue;
+    if (cityLower && String(d.city).toLowerCase() !== cityLower) continue;
+    const cooldown = getDonorCooldown(d);
+    if (eligibleOnly && !cooldown.eligibleNow) continue;
+    const dist = origin ? km(coords(d), origin) : null;
+    let s = null;
+    if (reqLike) {
+      pre.targetCoords = origin || coords({ city: d.city });
+      pre.km = dist != null ? dist : km(coords(d), pre.targetCoords);
+      pre.cooldown = cooldown;
+      s = score(d, reqLike, pre);
+    }
+    out.push({ d, cooldown, km: dist, s });
+  }
+  out.sort(compareCooldownGap);
+  for (let i = 0; i < out.length; i++) out[i].rank = i + 1;
+  return out;
 }
 
 export function approxDonorCoords(d) {

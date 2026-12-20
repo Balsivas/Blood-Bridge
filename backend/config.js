@@ -44,8 +44,8 @@ export function loadConfig(overrides = {}) {
     host: String(overrides.host ?? process.env.HOST ?? '0.0.0.0'),
     dbPath,
     adminPassSha256: String(
-      overrides.adminPassSha256 ??
-      process.env.BB_ADMIN_PASS_SHA256 ??
+      overrides.adminPassSha256 ||
+      process.env.BB_ADMIN_PASS_SHA256 ||
       '6e2599062fdf84029c51bd4893b14973879f8e2c8bb64cb644b24dcf34ce2be5'
     ).toLowerCase(),
     provider: String(overrides.provider ?? process.env.BB_PROVIDER ?? 'inapp').toLowerCase(),
